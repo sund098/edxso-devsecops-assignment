@@ -84,6 +84,7 @@ jobs:
     name: Container Build & Trivy Scan
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         service: [api, worker, frontend]
     steps:
@@ -93,7 +94,7 @@ jobs:
         run: docker build -t edxso-${{ matrix.service }}:ci ./${{ matrix.service }}
 
       - name: Run Trivy vulnerability scanner (CRITICAL/HIGH block release)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: edxso-${{ matrix.service }}:ci
           format: table
