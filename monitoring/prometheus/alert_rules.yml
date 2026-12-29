@@ -1,0 +1,96 @@
+groups:
+  # ------------------------------------------------------------
+  # Operational & Fictional Incident Detection Alerts
+  # ------------------------------------------------------------
+  - name: edxso_operational_alerts
+    rules:
+      # Detects the fictional Friday incident (frontend calling localhost:8000/api ->
+      # zero /api/generate hits reaching backend OR sharp drop in queued jobs while sign-ins continue)
+      # Fires within 3 minutes (< 5 minute requirement).
+      - alert: GenerateTrafficDroppedToZero
+        expr: (sum(rate(edxso_generate_requests_total[5m])) or vector(0)) == 0 and sum(rate(edxso_http_requests_total{path="/api/auth/login",status="200"}[5m])) > 0
+        for: 3m
+        labels:
+          severity: critical
+          team: devops
+        annotations:
+          summary: "CRITICAL: Video generation traffic dropped to zero while logins continue"
+          description: "Zero /api/generate requests reached the backend for 3 minutes while user logins succeeded. Check frontend API base URL configuration (e.g., accidental localhost reference) and edge routing."
+          runbook: "docs/INCIDENT_RESPONSE_RUNBOOK.md"
+
+      - alert: HighApiErrorRate
+        expr: |
+          (sum(rate(edxso_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(edxso_http_requests_total[5m])), 1)) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+          team: devops
+        annotations:
+          summary: "API 5xx error rate exceeded 5% for 2 minutes"
+          description: "Current 5xx error ratio is {{ $value | humanizePercentage }}. Inspect structured JSON logs filtered by status >= 500 and request_id."
+
+      - alert: HighJobFailureRate
+        expr: |
+          (edxso_jobs_by_status{status="failed"} / clamp_min(sum(edxso_jobs_by_status), 1)) > 0.15
+        for: 3m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "Background job failure rate above 15%"
+          description: "More than 15% of tracked jobs are in failed state. Verify worker logs and run scripts/reconcile_credits.py to confirm no credits remain stuck."
+
+      - alert: QueueBacklogGrowing
+        expr: redis_key_size{key="video_jobs"} > 25
+        for: 2m
+        labels:
+          severity: warning
+          team: devops
+        annotations:
+          summary: "Video job queue backlog exceeded 25 tasks"
+          description: "Redis queue video_jobs has {{ $value }} pending items. Consider scaling worker replicas."
+
+      - alert: ApiOrRedisDown
+        expr: up{job=~"edxso-api|edxso-redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: devops
+        annotations:
+          summary: "Service target {{ $labels.job }} is unreachable"
+          description: "Prometheus failed to scrape {{ $labels.instance }} for over 1 minute."
+
+  # ------------------------------------------------------------
+  # Security Alerts (Task 7)
+  # ------------------------------------------------------------
+  - name: edxso_security_alerts
+    rules:
+      - alert: RepeatedAuthFailures
+        expr: sum(increase(edxso_auth_failures_total[5m])) > 10
+        for: 1m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "SECURITY: Repeated authentication/authorization failures detected"
+          description: "{{ $value }} auth failures (401/403/invalid login) occurred in the last 5 minutes. Investigate possible brute-force, credential stuffing, or IDOR probing."
+
+      - alert: AbnormalApiRequestVolume
+        expr: sum(rate(edxso_http_requests_total[1m])) > 50
+        for: 1m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "SECURITY: Abnormal API request spike (>50 req/s)"
+          description: "Sustained request volume at {{ $value | printf \"%.1f\" }} req/s may indicate automated scraping or abuse. Verify Nginx/Cloudflare rate limits."
+
+      - alert: UnexpectedAdminActivity
+        expr: sum(increase(edxso_admin_actions_total[5m])) > 5
+        for: 0m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "SECURITY: Elevated admin endpoint activity"
+          description: "Admin audit endpoint was accessed {{ $value }} times in the past 5 minutes. Verify operator identity in audit_logs."

@@ -1,0 +1,87 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background: #f4f6f9;
+  color: #1c2430;
+}
+.container {
+  max-width: 980px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+h1 { margin: 0; font-size: 1.6rem; }
+h2 { margin-top: 0; font-size: 1.15rem; }
+.subtitle { margin: 0.25rem 0 0; color: #5b6676; font-size: 0.92rem; }
+.badge {
+  background: #e3ecf8;
+  color: #14437a;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.card {
+  background: #fff;
+  border: 1px solid #dde3ec;
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+.metrics {
+  display: flex;
+  gap: 1.5rem;
+  margin: 0.75rem 0;
+}
+.metrics .label {
+  display: block;
+  font-size: 0.8rem;
+  color: #5b6676;
+}
+.metrics strong { font-size: 1.5rem; }
+label { display: block; font-size: 0.88rem; margin: 0.6rem 0 0.25rem; font-weight: 600; }
+label.checkbox { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; margin: 0.75rem 0; }
+input[type="text"], input[type="email"], input[type="password"] {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #c6cfd9;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+button {
+  margin-top: 0.75rem;
+  padding: 0.55rem 1rem;
+  border: none;
+  border-radius: 6px;
+  background: #14437a;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.secondary { background: #e6ebf2; color: #1c2430; }
+button.small { margin-top: 0; padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+.hint { font-size: 0.85rem; color: #5b6676; }
+.error { color: #b42318; font-weight: 600; }
+.status { color: #0b5d3b; font-weight: 600; }
+.hidden { display: none; }
+.row-between { display: flex; justify-content: space-between; align-items: center; }
+table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.9rem; }
+th, td { text-align: left; padding: 0.55rem; border-bottom: 1px solid #edf0f4; }
+th { color: #5b6676; font-size: 0.8rem; text-transform: uppercase; }
+.pill { font-weight: 600; text-transform: uppercase; font-size: 0.75rem; }
+.pill-succeeded { color: #0b5d3b; }
+.pill-failed { color: #b42318; }
+.pill-processing { color: #14437a; }
+.pill-queued { color: #7a4b00; }

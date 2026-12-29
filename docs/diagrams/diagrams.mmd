@@ -1,0 +1,42 @@
+%% Editable Mermaid Source for EDXSO DevSecOps & Product Security Assignment 1
+
+%% 1. System Architecture Diagram (Part A)
+flowchart LR
+    U["User / Client\n(Browser + JWT)"] --> E["Edge Security\nCloudflare WAF (Prod)\nNginx :8080 (Local)\nRate Limits + CSP"]
+    E -->|"/ (static)"| F["Frontend\n(nginx-unprivileged)\nRelative /api"]
+    E -->|"/api/*"| A["FastAPI Backend\nAuth • RBAC • Idempotency\nCredit Reserve"]
+    A --> Q["Redis 7.4\nvideo_jobs queue\n(internal data_net)"]
+    Q --> W["Celery Workers x2\n30-90s sim • Commit/Release"]
+    A --> DB["PostgreSQL 16\nRLS • Least-Priv\nCredit Ledger • Audit"]
+    W --> DB
+    A --> P["Prometheus\nScrapes /metrics"]
+    Q --> RE["redis_exporter"]
+    RE --> P
+    P --> G["Grafana :3000\nDashboard + 8 Alerts"]
+
+%% 2. Security Architecture / Trust-Boundary Diagram (Part B)
+flowchart TB
+    subgraph TB0["Trust Zone 0: Untrusted Internet"]
+        User["User / AI Browser Agent"]
+    end
+    subgraph TB1["Trust Zone 1: Edge Proxy (edge_net)"]
+        Edge["Cloudflare / Nginx\nTLS • WAF • Rate Limit • CSP\nBlocks /metrics & Scanners"]
+        FE["Static Frontend\nNo Secrets • Relative /api"]
+    end
+    subgraph TB2["Trust Zone 2: App Tier (internal app_net)"]
+        API["FastAPI API\nJWT • RBAC • Owner Filter\nJSON Logs (request_id)"]
+        Prom["Prometheus + Grafana\nAuth/Admin/Volume Alerts"]
+    end
+    subgraph TB3["Trust Zone 3: Private Data Tier (internal data_net)"]
+        Redis["Redis Broker (Auth)"]
+        Worker["Celery Worker (non-root)\nProprietary Logic Server-Side"]
+        PG["PostgreSQL 16\nRow Level Security (RLS)\nImmutable Ledger"]
+    end
+    User --> Edge
+    Edge --> FE
+    Edge --> API
+    API --> Redis
+    Redis --> Worker
+    API --> PG
+    Worker --> PG
+    API -.metrics.-> Prom

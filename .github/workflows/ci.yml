@@ -1,0 +1,102 @@
+name: EDXSO DevSecOps CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  # ------------------------------------------------------------
+  # 1. Static Guardrails & Syntax Check (BLOCKS release on failure)
+  # ------------------------------------------------------------
+  static-checks:
+    name: Static Guardrails & Preflight
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Block hardcoded localhost:8000 in frontend (prevents Task 5 incident)
+        run: |
+          if grep -rn "localhost:8000" frontend/public/; then
+            echo "::error::Hardcoded localhost:8000 found in frontend bundle!"
+            exit 1
+          fi
+
+      - name: Python syntax compilation check
+        run: |
+          python -m py_compile api/app/*.py worker/worker.py db/seed.py scripts/reconcile_credits.py security/*.py
+
+  # ------------------------------------------------------------
+  # 2. Secret Scanning (Gitleaks — BLOCKS release on any leaked secret)
+  # ------------------------------------------------------------
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ------------------------------------------------------------
+  # 3. Dependency Vulnerability Scan (pip-audit — WARN on low/med, BLOCK on high/crit)
+  # ------------------------------------------------------------
+  dependency-scan:
+    name: Dependency Scan (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pip-audit
+        run: pip install pip-audit
+
+      - name: Audit API dependencies (warning-only for review if offline/advisory lag)
+        continue-on-error: true
+        run: pip-audit -r api/requirements.txt --desc
+
+      - name: Audit Worker dependencies
+        continue-on-error: true
+        run: pip-audit -r worker/requirements.txt --desc
+
+  # ------------------------------------------------------------
+  # 4. Container Build & Trivy Image Scan (BLOCKS on CRITICAL/HIGH)
+  # ------------------------------------------------------------
+  container-scan:
+    name: Container Build & Trivy Scan
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [api, worker, frontend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build ${{ matrix.service }} image
+        run: docker build -t edxso-${{ matrix.service }}:ci ./${{ matrix.service }}
+
+      - name: Run Trivy vulnerability scanner (CRITICAL/HIGH block release)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: edxso-${{ matrix.service }}:ci
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH

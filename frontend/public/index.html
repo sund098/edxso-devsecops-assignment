@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EDXSO AI Content Studio (Demo)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div>
+        <h1>EDXSO AI Content Studio</h1>
+        <p class="subtitle">DevSecOps &amp; Product Security Demo — Fictional Test Environment</p>
+      </div>
+      <div id="user-badge" class="badge hidden"></div>
+    </header>
+
+    <section id="login-panel" class="card">
+      <h2>Sign In (Synthetic Test Account)</h2>
+      <p class="hint">Use a fictional account created by <code>db/seed.py</code> (e.g., <code>alice.fictional@edxso-test.local</code>). Password is set via your local <code>.env</code>.</p>
+      <form id="login-form">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" required placeholder="alice.fictional@edxso-test.local" />
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required placeholder="Enter SEED_USER_PASSWORD" />
+        <button type="submit">Sign In</button>
+      </form>
+      <p id="login-error" class="error hidden"></p>
+    </section>
+
+    <section id="studio-panel" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Credit Balance</h2>
+          <div class="metrics">
+            <div><span class="label">Total</span><strong id="credit-total">0</strong></div>
+            <div><span class="label">Reserved</span><strong id="credit-reserved">0</strong></div>
+            <div><span class="label">Available</span><strong id="credit-available">0</strong></div>
+          </div>
+          <p class="hint">Credits are held on submission, deducted only on success, and released on failure.</p>
+          <button id="logout-btn" class="secondary" type="button">Sign Out</button>
+        </div>
+
+        <div class="card">
+          <h2>Generate Video Ad</h2>
+          <form id="generate-form">
+            <label for="prompt">Product / Ad Summary</label>
+            <input id="prompt" name="prompt" type="text" required minlength="3" maxlength="240"
+              placeholder="e.g., 30-second K-12 science kit video ad" />
+            <label class="checkbox">
+              <input id="simulate-failure" type="checkbox" />
+              Simulate worker failure (verifies credit release)
+            </label>
+            <button type="submit">Generate Video (10 credits)</button>
+          </form>
+          <p id="gen-status" class="status hidden"></p>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="row-between">
+          <h2>Your Jobs</h2>
+          <button id="refresh-btn" class="secondary" type="button">Refresh</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Job ID</th>
+              <th>Summary</th>
+              <th>Status</th>
+              <th>Credits</th>
+              <th>Retries</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="jobs-body"></tbody>
+        </table>
+      </section>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+{
+  "id": null,
+  "uid": "edxso-overview",
+  "title": "EDXSO AI Content Studio — Operations & Security Overview",
+  "tags": ["edxso", "devops", "security"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Request Rate (req/s)",
+      "gridPos": {"x": 0, "y": 0, "w": 8, "h": 8},
+      "targets": [
+        {"expr": "sum(rate(edxso_http_requests_total[1m])) by (path)", "legendFormat": "{{path}}"}
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "HTTP Error Rate (4xx / 5xx)",
+      "gridPos": {"x": 8, "y": 0, "w": 8, "h": 8},
+      "targets": [
+        {"expr": "sum(rate(edxso_http_requests_total{status=~\"4..|5..\"}[1m])) by (status)", "legendFormat": "HTTP {{status}}"}
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "API Response Latency (p95 seconds)",
+      "gridPos": {"x": 16, "y": 0, "w": 8, "h": 8},
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum(rate(edxso_http_request_duration_seconds_bucket[5m])) by (le, path))", "legendFormat": "p95 {{path}}"}
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Queue Length (video_jobs)",
+      "gridPos": {"x": 0, "y": 8, "w": 6, "h": 6},
+      "targets": [
+        {"expr": "redis_key_size{key=\"video_jobs\"} or vector(0)", "legendFormat": "Pending Jobs"}
+      ]
+    },
+    {
+      "id": 5,
+      "type": "bargauge",
+      "title": "Jobs by Status",
+      "gridPos": {"x": 6, "y": 8, "w": 10, "h": 6},
+      "targets": [
+        {"expr": "edxso_jobs_by_status", "legendFormat": "{{status}}"}
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Service Health (API / Redis)",
+      "gridPos": {"x": 16, "y": 8, "w": 8, "h": 6},
+      "targets": [
+        {"expr": "up{job=~\"edxso-api|edxso-redis\"}", "legendFormat": "{{job}}"}
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Auth Failures & Admin Actions (Security)",
+      "gridPos": {"x": 0, "y": 14, "w": 12, "h": 7},
+      "targets": [
+        {"expr": "sum(rate(edxso_auth_failures_total[1m])) by (reason)", "legendFormat": "auth_fail:{{reason}}"},
+        {"expr": "sum(rate(edxso_admin_actions_total[1m])) by (action)", "legendFormat": "admin:{{action}}"}
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Credits Reserved vs Released",
+      "gridPos": {"x": 12, "y": 14, "w": 12, "h": 7},
+      "targets": [
+        {"expr": "rate(edxso_credit_reservations_total[5m])", "legendFormat": "Reservations/s"},
+        {"expr": "rate(edxso_credit_releases_total[5m])", "legendFormat": "Releases/s"}
+      ]
+    }
+  ]
+}
